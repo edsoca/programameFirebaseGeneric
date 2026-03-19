@@ -1,50 +1,52 @@
-# 🏆 Sistema de Gestió i Visualització per a Concursos de Programació
+# 🎈 Rànquing Programame (Live Scoreboard)
 
-Una solució completa, visual i en temps real per a la gestió de concursos de programació (estil *Programame* o *ICPC*). L'aplicació permet registrar els enviaments correctes dels equips i mostrar-los de forma interactiva a l'audiència mitjançant un sistema clàssic de globus de colors.
-
-Està dissenyada per funcionar de manera autònoma en pantalles gegants o projectors, sincronitzant les dades a l'instant mitjançant **Firebase Realtime Database**.
+Aquesta és una aplicació web dissenyada per gestionar i visualitzar en temps real concursos de programació competitiu. Utilitza **Firebase Realtime Database** per sincronitzar els dispositius instantàniament, permetent tenir pantalles de visualització per al públic i tauletes de control per als jutges.
 
 ---
 
-## 🏗️ Arquitectura i Vistes de l'Aplicació
+## 🚀 URLs i Rols d'Usuari
 
-El sistema es divideix en diferents mòduls segons l'usuari final. Cada mòdul té un propòsit específic durant el desenvolupament del concurs:
+El sistema té tres modes d'accés principals depenent de qui l'utilitzi i què hagi de fer:
 
-### 1. 📊 Pantalla Pública / Rànquing (URL: `index.html`)
-És el tauler principal o *Scoreboard*. Està pensat per ser projectat a la sala del concurs o perquè els participants el tinguin obert als seus equips.
-* **Sincronització en temps real:** La taula s'actualitza instantàniament sense necessitat de recarregar la pàgina quan un equip resol un problema.
-* **Sistema Visual de Globus:** Cada problema de l'1 al X té un color assignat. Quan un equip encerta, el globus corresponent apareix a la seva fila juntament amb el minut de resolució.
-* **Ordenació Automàtica:** Els equips es reordenen automàticament segons les regles clàssiques (més problemes resolts primer; en cas d'empat, menys temps penalitzat). Transicions CSS suaus acompanyen els canvis de posició.
-* **Accessibilitat (Mode Clar/Fosc):** Un commutador permet adaptar la interfície a la il·luminació de la sala, mantenint el contrast i la llegibilitat en tot moment.
+### 1. 📊 Tauler Públic (Rànquing)
+**URL:** `index.html`
+És la vista principal. S'ha d'obrir a la pantalla gegant de la sala o als ordinadors dels participants.
+* **Sincronització instantània:** Rep els globus i actualitza la posició dels jugadors sense recarregar la pàgina (amb animacions FLIP suaus).
+* **Compte enrere:** Mostra el temps restant i parpelleja en vermell els últims 10 segons, acompanyat de sons retro (Web Audio API).
+* **Mode Fosc/Clar:** Botó inferior dret (🌓) per adaptar l'estètica a la sala. Guarda la preferència al navegador.
+* **Pòdium Final:** Quan s'esgota el temps (o l'admin ho força), els globus s'enlairen i es mostren els 3 finalistes amb una melodia de victòria.
 
-### 2. 🎛️ Panell d'Administració (URL: `admin.html`)
-El centre de comandament per als jutges i organitzadors. Des d'aquí es controla tot el flux de l'esdeveniment.
-* **Registre d'Enviaments Vàlids:** Formulari àgil per introduir nous problemes resolts. Inclou camps per:
-  * Seleccionar l'àlies de l'equip o alumne.
-  * Indicar quin problema s'ha resolt.
-  * Registrar el temps o minut en què s'ha enviat la solució correcta.
-* **Control d'Estat del Concurs:** Botó mestre de **"Finalitzar Concurs"**. En prémer-lo, es bloqueja l'entrada de noves dades i s'envia un senyal a tots els `index.html` connectats perquè iniciïn la cerimònia de cloenda.
-* **Gestió de la Base de Dades (Reset):** Eina per netejar completament les dades de Firebase. Ideal per fer proves abans de l'esdeveniment o per preparar el sistema per a una nova edició del concurs.
+### 2. 👩‍⚖️ Mode Jutge (Repartidor de Globus)
+**URL:** `index.html?admin=true`
+Aquesta és la "URL secreta" per als jutges que passegen per l'aula. 
+* **Assignació Ràpida:** Quan un alumne resol un problema, el jutge fa clic directament a la casella buida (la línia de punts) d'aquell alumne.
+* **Confirmació Segura:** Apareix un quadre de diàleg (SweetAlert2) demanant confirmació abans de registrar el globus i el temps a Firebase.
 
-### 3. 🏆 Cerimònia i Pòdium (Esdeveniment Integrat)
-No és una URL diferent, sinó una seqüència d'espectacle que es dispara a `index.html` quan l'administrador finalitza el concurs.
-* **Animació de Transició:** Els globus de la taula de classificació s'enlairen cap al sostre de la pantalla per donar pas a la pantalla de resultats.
-* **Revelació Escalonada:** Mostra els tres primers classificats de forma progressiva (3r, 2n i 1r lloc).
-* **Disseny Sonor Generatiu:** Fa ús de la *Web Audio API* per generar efectes de so retro (pops quan apareixen els globus dels guanyadors) i una melodia de victòria generada per codi exclusivament per al campió.
+### 3. 🎛️ Panell de Configuració Global
+**URL:** `formulari.html`
+El centre de control de l'esdeveniment (recomanat utilitzar-lo abans de començar el concurs).
+* **Definir Temps:** Permet fixar la data/hora d'inici i la durada en minuts.
+* **Configuració de Problemes:** Pots triar entre 3 i 12 problemes.
+* **Assignació de Colors:** Un panell visual per enllaçar cada problema amb la seva imatge de globus corresponent (ex: P1 = globus vermell, P2 = globus blau).
+* **Gestió d'Alumnes:** Formulari per afegir el "Nickname" dels participants i botons per eliminar-los.
+* **Zona de Perill (Resets):** Botons per netejar només els globus (per començar una segona ronda) o fer un *Hard Reset* que esborra tant els jugadors com les puntuacions.
 
 ---
 
-## 🛠️ Stack Tecnològic i Configuració
+## 🛠️ Detalls Tècnics
 
-El projecte manté una arquitectura lleugera (*Vanilla/jQuery*) per maximitzar la compatibilitat i el rendiment en qualsevol navegador.
+* **Frontend:** HTML5, CSS3, JavaScript (Vanilla + jQuery).
+* **Backend en Temps Real:** Firebase Realtime Database.
+* **Llibreries Addicionals:** `SweetAlert2` per a les finestres de confirmació elegants.
+* **Sistema d'Àudio Natiu:** No s'utilitzen fitxers MP3. Tots els sons (pops dels globus, alarmes, melodia de victòria) es generen per codi matemàtic utilitzant la *Web Audio API* (`audioCtx.createOscillator()`).
 
-* **Frontend:** HTML5 semàntic, CSS3 (organitzat a `estils.css` fent ús de variables i Flexbox per al disseny compondre) i JavaScript amb suport de jQuery per a la manipulació del DOM.
-* **Backend / BaaS:** Integració directa amb *Firebase Realtime Database* mitjançant l'SDK web.
-* **Àudio:** Generació d'ones (sine, square, triangle, sawtooth) nativa del navegador sense necessitat de fitxers `.mp3` o `.wav` externs.
+---
 
-### Passos per a la instal·lació:
-1. Clonar el repositori o descarregar els fitxers.
-2. Crear un projecte a [Firebase Console](https://console.firebase.google.com/).
-3. Habilitar *Realtime Database* en mode prova (o configurar regles d'autenticació).
-4. Substituir les credencials al fitxer pertinent de configuració (`firebase-config.js` o integrat al codi).
-5. Obrir `index.html` en un navegador per veure el rànquing i `admin.html` en un altre per gestionar les dades. Recomanat utilitzar un servidor local (ex: *Live Server* de VSCode).
+## ⚙️ Primers Passos i Configuració
+
+1. Obre el fitxer `index.html` i `formulari.html` i assegura't que l'objecte `firebaseConfig` té les dades del teu projecte de Firebase.
+2. Obre `formulari.html` al navegador, afegeix els teus jugadors, defineix els colors dels globus i fixa la data d'inici.
+3. Reparteix l'enllaç `index.html` al públic.
+4. Obre `index.html?admin=true` al teu mòbil o tauleta per començar a repartir globus!
+
+> **Nota sobre codi heretat:** El fitxer `inscriure.php` és un script de llegat que escrivia en un JSON local. Actualment, el sistema funciona de manera integral amb Firebase, per la qual cosa ja no és necessari per al flux principal del concurs.
