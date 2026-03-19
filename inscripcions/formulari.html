@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Programame</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            background-color: #050505; color: #ff00ff;
+            font-family: 'Press Start 2P', cursive;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px; margin: 0; min-height: 100vh;
+            background: radial-gradient(circle at center, #1a0826 0%, #050505 100%);
+        }
+
+        /* FILERA SUPERIOR DE DATA */
+        .top-config-bar {
+            display: flex; align-items: center; gap: 15px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ff00ff; padding: 10px 20px;
+            border-radius: 10px; width: 100%; max-width: 900px;
+            margin-bottom: 20px; box-shadow: 0 0 10px #ff00ff;
+        }
+
+        .top-config-bar label { font-size: 0.5rem; color: #ff00ff; white-space: nowrap; }
+        
+        .top-config-bar input {
+            background: #000; border: 1px solid #ff00ff; color: #fff;
+            font-family: 'Orbitron'; padding: 5px; font-size: 0.8rem; flex-grow: 1;
+        }
+
+        .btn-small {
+            background: transparent; border: 1px solid #00ffff; color: #00ffff;
+            font-family: 'Press Start 2P'; font-size: 0.5rem; padding: 10px;
+            cursor: pointer; transition: 0.3s;
+        }
+
+        .btn-small:hover { background: #00ffff; color: #000; box-shadow: 0 0 10px #00ffff; }
+
+        /* CONTENIDOR PRINCIPAL */
+        .main-container { display: flex; gap: 20px; width: 100%; max-width: 900px; }
+
+        .section-box {
+            background: rgba(0, 0, 0, 0.8); padding: 20px;
+            border: 3px solid #00ffff; border-radius: 15px;
+            flex: 1; box-shadow: 0 0 15px #00ffff;
+        }
+
+        h2 { font-size: 0.7rem; margin-bottom: 20px; text-shadow: 2px 2px #000; }
+
+        input[type="text"] {
+            width: 100%; padding: 10px; background: #000; border: 2px solid #ff00ff;
+            color: #fff; font-family: 'Orbitron'; margin-bottom: 10px; box-sizing: border-box;
+        }
+
+        /* LLISTA D'ALUMNES */
+        #llista-alumnes {
+            list-style: none; padding: 0; margin-top: 20px;
+            display: grid; grid-template-columns: 1fr; gap: 8px;
+        }
+
+        .player-item {
+            background: rgba(255, 0, 255, 0.1); border-left: 3px solid #ff00ff;
+            padding: 8px 12px; font-size: 0.5rem; display: flex; justify-content: space-between;
+        }
+
+        .btn-delete { background: none; border: none; color: #00ffff; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; }
+
+        /* BOTÓ RESET TOTAL */
+        .danger-zone { margin-top: 30px; }
+        .btn-danger {
+            background: transparent; border: 2px solid #ff4444; color: #ff4444;
+            padding: 15px 30px; font-family: 'Press Start 2P'; font-size: 0.6rem;
+            cursor: pointer; transition: 0.3s; width: 100%;
+        }
+        .btn-danger:hover { background: #ff4444; color: #fff; box-shadow: 0 0 20px #ff4444; }
+        .btn-small[onclick*="index.html"]:hover {
+            background: #ff00ff;
+            color: #fff;
+            box-shadow: 0 0 10px #ff00ff;
+        }
+        .config-section { background: #111; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #333; }
+        .color-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+        .color-card { background: #222; padding: 10px; text-align: center; border-radius: 5px; border: 1px solid #444; }
+        .color-card img { width: 40px; height: 40px; display: block; margin: 5px auto; }
+        input[type="number"] { background: #000; color: #00ffff; border: 1px solid #00ffff; padding: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="top-config-bar">
+        <label>INICI:</label>
+        <input type="datetime-local" id="inputDataFinal">
+        <label>DURADA (MIN):</label>
+        <input type="number" id="inputDurada" placeholder="Ex: 120" style="width: 80px;">
+        <label>PROBS:</label>
+        <select id="selectNumProblemes">
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6" selected>6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+        </select>
+        <button class="btn-small" id="btnGuardarData">DEFINEIX</button>
+        <button class="btn-small" onclick="window.location.href='index.html'" style="border-color: #ff00ff; color: #ff00ff; margin-left: auto;">ANAR AL COMPTE ENRERE</button>
+    </div>
+
+    <div class="main-container">
+        <div class="section-box">
+            <h2>NOU JUGADOR</h2>
+            <input type="text" id="nomAlumne" placeholder="NICKNAME" maxlength="15">
+            <button class="btn-small" style="width:100%" id="btnGuardar">AFEGEIX</button>
+
+            <div class="config-section">
+                <h3>BALLOON COLOR ASSIGNMENT</h3>
+                <p style="font-size: 0.8rem; color: #888;">Tria quin fitxer d'imatge (1-12) correspon a cada problema.</p>
+                <div id="config-colors" class="color-grid"></div>
+            </div>
+            
+            <ul id="llista-alumnes"></ul>
+            
+            <div class="danger-zone">
+                    <button class="btn-small" id="btnResetEstats" style="width: 100%; margin-bottom: 10px; border-color: #00ffff; color: #00ffff;">
+            ESBORRA ELS GLOBUS (MANTÉ ELS JUGADORS)
+        </button>
+                <button class="btn-danger" id="btnResetTotal">HARD RESET (NETEJA-HO TOT)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {  
+              apiKey: "AIzaSyCtoCLOhmmMUVFvu4ru6_hnXAMDN_ellX0",
+              authDomain: "programame-62dc4.firebaseapp.com",
+              databaseURL: "https://programame-62dc4-default-rtdb.europe-west1.firebasedatabase.app",
+              projectId: "programame-62dc4",
+              storageBucket: "programame-62dc4.firebasestorage.app",
+              messagingSenderId: "1059341059343",
+              appId: "1:1059341059343:web:b31eee13005780738fea7a",
+              measurementId: "G-NEV1XPZG2K"
+          };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Generar selectors de colors
+        function drawColorConfig(num, mapa = {}) {
+            const container = $('#config-colors');
+            container.empty();
+            for (let i = 0; i < num; i++) {
+                let imgId = mapa[i] || (i + 1);
+                container.append(`
+                    <div class="color-card">
+                        <label>P${i+1}</label>
+                        <img src="../img/${imgId}.png" id="prev-${i}">
+                        <input type="number" class="color-input" data-index="${i}" value="${imgId}" min="1" max="12" style="width:45px">
+                    </div>
+                `);
+            }
+        }
+
+        $(document).on('change', '.color-input', function() {
+            const idx = $(this).data('index');
+            $(`#prev-${idx}`).attr('src', `../img/${$(this).val()}.png`);
+        });
+
+        $('#selectNumProblemes').on('change', function() {
+            drawColorConfig(parseInt($(this).val()));
+        });
+
+        // Llegir configuració existent
+        db.ref('config').on('value', (snapshot) => {
+            const config = snapshot.val();
+            if (config) {
+                if (config.dataFinal) {
+                    const dateObj = new Date(config.dataFinal);
+                    const localStr = new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                    $('#inputDataFinal').val(localStr);
+                }
+                if (config.durada) $('#inputDurada').val(config.durada);
+                if (config.numProblemes) {
+                    $('#selectNumProblemes').val(config.numProblemes);
+                    drawColorConfig(config.numProblemes, config.mapaColors || {});
+                }
+            }
+        });
+
+        // 1. EXECUCIÓ EN CARREGAR LA PÀGINA: Generem 6 per defecte immediatament
+        $(document).ready(function() {
+            drawColorConfig(6);
+        });
+
+        // Guardar configuració
+        $('#btnGuardarData').on('click', () => {
+            let mapaColors = {};
+            const data = $('#inputDataFinal').val();
+            const durada = $('#inputDurada').val();
+            $('.color-input').each(function() {
+                mapaColors[$(this).data('index')] = $(this).val();
+            });
+            if (data && durada) {
+                db.ref('config').update({
+                    dataFinal: new Date(data).toISOString(),
+                    durada: parseInt(durada),
+                    numProblemes: parseInt($('#selectNumProblemes').val()),
+                    mapaColors: mapaColors
+                }).then(() => Swal.fire({ title: 'SYSTEM UPDATED', icon: 'success', background: '#000', color: '#00ffff' }));
+            }
+        });
+
+        // 2. GESTIÓ ALUMNES
+        db.ref('alumnes').on('value', (snapshot) => {
+            const llista = $('#llista-alumnes');
+            llista.empty();
+            const data = snapshot.val();
+            if (data) {
+                Object.keys(data).forEach(key => {
+                    llista.append(`<li class="player-item"><span>${data[key]}</span><button class="btn-delete" onclick="eliminarAlumne('${key}')">×</button></li>`);
+                });
+            }
+        });
+
+        $('#btnGuardar').on('click', () => {
+            const nom = $('#nomAlumne').val().trim();
+            if (nom) db.ref('alumnes').push(nom).then(() => $('#nomAlumne').val(''));
+        });
+
+        function eliminarAlumne(id) {
+            db.ref('alumnes/' + id).remove();
+        }
+
+        // 3. HARD RESET (Esborra alumnes i estats)
+        $('#btnResetTotal').on('click', function() {
+            Swal.fire({
+                title: 'ESTÀS SEGUR?',
+                text: "S'esborraran TOTS els jugadors i TOTS els globus!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ff4444',
+                cancelButtonColor: '#333',
+                confirmButtonText: 'SÍ, RESET TOTAL',
+                background: '#050505',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const updates = {};
+                    updates['/alumnes'] = null;
+                    updates['/estatProgramame'] = null;
+                    
+                    db.ref().update(updates).then(() => {
+                        Swal.fire({ title: 'SISTEMA NETEJA!', icon: 'success', background: '#000', color: '#00ffff' });
+                    });
+                }
+            });
+        });
+
+        // RESET NOMÉS ESTATS (Globus)
+        $('#btnResetEstats').on('click', function() {
+            Swal.fire({
+                title: 'ESBORRAR GLOBUS?',
+                text: "Es mantindran els jugadors, però s'esborraran tots els problemes resolts.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#00ffff',
+                cancelButtonColor: '#333',
+                confirmButtonText: 'SÍ, NETEJA GLOBUS',
+                background: '#050505',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    db.ref('estatProgramame').remove().then(() => {
+                        Swal.fire({ 
+                            title: 'GLOBUS ESBORRATS', 
+                            icon: 'success', 
+                            background: '#000', 
+                            color: '#00ffff',
+                            timer: 1000,
+                            showConfirmButton: false
+                        });
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

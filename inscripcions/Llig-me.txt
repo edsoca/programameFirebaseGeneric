@@ -1,0 +1,9 @@
+Pàgina principal
+ - Per visualitzar: https://programame.descodifi.cat/index.html
+ - Per modificar: https://programame.descodifi.cat/index.html?admin=true
+
+Formulari d'inscripció:
+ - https://programame.descodifi.cat/inscripcions/formulari.html
+
+Pàgina amb compte enrere:
+ -https://programame.descodifi.cat/inscripcions/

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <title>Rànquing Programame</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <link rel="stylesheet" href="estils.css">
+    
+</head>
+<body>
+    <div id="audio-unlocker" style="position: fixed; top: 10px; right: 10px; z-index: 10000;">
+        <button onclick="unlockAudio()" style="background: #ff00ff; color: white; border: none; padding: 10px; font-family: 'Press Start 2P'; font-size: 0.6rem; cursor: pointer; box-shadow: 0 0 10px #ff00ff;">
+            ACTIVA ÀUDIO 🔊
+        </button>
+    </div>
+    <button id="theme-toggle" onclick="toggleTheme()" style="position:fixed; bottom:20px; right:20px; z-index:1000; border-radius:50%; width:50px; height:50px; cursor:pointer; border:none; background:#333; color:white;">🌓</button>
+    <div id="timer-header">
+        <div style="font-size: 0.5rem; color: #ff00ff; letter-spacing: 2px; margin-bottom: 5px;">TEMPS RESTANT</div>
+        <div id="game-clock">00:00:00</div>
+    </div>
+
+    <div id="alumnes-container"></div>
+        <div id="podium-overlay">
+        <div class="podium-title">FINALISTES!</div>
+        <div class="podium-container" id="winners-list">
+            </div>
+        <button onclick="location.reload()" class="btn-small" style="margin-top: 30px; border-color: #ff00ff; color: #ff00ff; font-family: 'Orbitron', sans-serif;">REPLAY</button>
+    </div>
+    <script>
+        const firebaseConfig = {  
+              apiKey: "AIzaSyCtoCLOhmmMUVFvu4ru6_hnXAMDN_ellX0",
+              authDomain: "programame-62dc4.firebaseapp.com",
+              databaseURL: "https://programame-62dc4-default-rtdb.europe-west1.firebasedatabase.app",
+              projectId: "programame-62dc4",
+              storageBucket: "programame-62dc4.firebasestorage.app",
+              messagingSenderId: "1059341059343",
+              appId: "1:1059341059343:web:b31eee13005780738fea7a",
+              measurementId: "G-NEV1XPZG2K"
+          };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        db.ref().on('value', (snapshot) => {
+            const data = snapshot.val();
+            const container = $('#alumnes-container');
+            if (!data || !data.alumnes) return;
+
+            if (container.children().length === 0) {
+                Object.keys(data.alumnes).forEach(id => {
+                    const nom = data.alumnes[id];
+                    let div =$(`<div class="alumne-card competidor" id="alumne-${id.replace(/\s+/g, '')}">
+                            <div class="info-alumne">
+                                <div class="posicio">#</div>
+                                <div class="alias">${nom}</div>
+                            </div>
+                            <div class="problemes"></div>
+                        </div>`);
+                    for(let i=0; i<numProblemesMax; i++) div.find('.problemes').append(`<div class="problema" data-index="${i}"><span class="num-guia">${i+1}</span></div>`);
+                    container.append(div);
+                });
+            }
+
+            if (data.estatProgramame) aplicarEstat(data.estatProgramame);
+        });
+    </script>
+    <script src="programame.js"></script>
+</body>
+</html>

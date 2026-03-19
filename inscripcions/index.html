@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <title>Lobby - Programame</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: #ff00ff;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: radial-gradient(circle at center, #200b30 0%, #050505 100%);
+        }
+
+        h1 { 
+            font-size: 2.5rem; 
+            text-shadow: 3px 3px #00ffff; 
+            margin-bottom: 30px; 
+            text-align: center; 
+        }
+
+        #countdown {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            color: #00ffff;
+            text-shadow: 0 0 15px #00ffff;
+            margin-bottom: 50px;
+            background: rgba(0, 255, 255, 0.1);
+            padding: 20px 40px;
+            border-radius: 15px;
+            border: 2px solid #00ffff;
+        }
+
+        #alumnes-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            max-width: 90%;
+        }
+
+        .alumne-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        /* ICONA MODERNA */
+        .user-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+        }
+
+        .user-icon::after {
+            content: '';
+            width: 70px;
+            height: 70px;
+            background: #050505;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            position: absolute;
+        }
+
+        .user-inner-icon {
+            z-index: 2;
+            width: 40px;
+            height: 40px;
+            color: #fff;
+            filter: drop-shadow(0 0 5px #00ffff);
+        }
+
+        .nom-alumne {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #fff;
+            text-shadow: 0 0 5px #ff00ff;
+            text-align: center;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+        .alumne-card:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body>
+
+    <h1>Programame <span id="current-year"></span></h1>
+    
+    <div id="countdown">Connectant...</div>
+    
+    <div id="alumnes-container"></div>
+
+    <script>
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
+        // 1. FIREBASE CONFIG (Recorda posar les teves dades)
+        const firebaseConfig = {  
+          apiKey: "AIzaSyCtoCLOhmmMUVFvu4ru6_hnXAMDN_ellX0",
+          authDomain: "programame-62dc4.firebaseapp.com",
+          databaseURL: "https://programame-62dc4-default-rtdb.europe-west1.firebasedatabase.app",
+          projectId: "programame-62dc4",
+          storageBucket: "programame-62dc4.firebasestorage.app",
+          messagingSenderId: "1059341059343",
+          appId: "1:1059341059343:web:b31eee13005780738fea7a",
+          measurementId: "G-NEV1XPZG2K"
+      };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 2. COMPTE ENRERE AMB DIES
+        let targetDate = null;
+        db.ref('config/dataFinal').on('value', (snapshot) => {
+            const val = snapshot.val();
+            if (val) targetDate = new Date(val).getTime();
+        });
+
+        setInterval(() => {
+            if (!targetDate) {
+                document.getElementById("countdown").innerText = "ESPERANT DATA...";
+                return;
+            }
+
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+
+            if (diff <= 0) {
+                document.getElementById("countdown").innerText = "COMENÇA EL REPTE!";
+
+                // REDIRECCIÓ AUTOMÀTICA ALS 5 SEGONS:
+                setTimeout(() => {
+                    window.location.href = "../index.html?admin=true"; // Posa aquí el nom del fitxer on surten les medalles
+                }, 2000); 
+
+                return;
+            }
+
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+            let countdownText = "";
+            if (d > 0) countdownText += `${d}d `;
+            countdownText += `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+            document.getElementById("countdown").innerText = countdownText;
+        }, 1000);
+
+        // 3. CARREGAR ALUMNES AMB ICONA HEXAGONAL
+        db.ref('alumnes').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const container = document.getElementById('alumnes-container');
+            container.innerHTML = ''; 
+
+            if (data) {
+                Object.values(data).forEach(nom => {
+                    const div = document.createElement('div');
+                    div.className = 'alumne-card';
+                    div.innerHTML = `
+                        <div class="user-icon">
+                            <svg class="user-inner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="nom-alumne">${nom}</div>
+                    `;
+                    container.appendChild(div);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
