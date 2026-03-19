@@ -48,9 +48,3 @@ El centre de control de l'esdeveniment (recomanat utilitzar-lo abans de comença
 2. Obre `formulari.html` al navegador, afegeix els teus jugadors, defineix els colors dels globus i fixa la data d'inici.
 3. Reparteix l'enllaç `index.html` al públic.
 4. Obre `index.html?admin=true` al teu mòbil o tauleta per començar a repartir globus!
-
-<<<<<<< HEAD
-> **Nota sobre codi heretat:** El fitxer `inscriure.php` és un script de llegat que escrivia en un JSON local. Actualment, el sistema funciona de manera integral amb Firebase, per la qual cosa ja no és necessari per al flux principal del concurs.
-=======
-> **Nota sobre codi heretat:** El fitxer `inscriure.php` és un script de llegat que escrivia en un JSON local. Actualment, el sistema funciona de manera integral amb Firebase, per la qual cosa ja no és necessari per al flux principal del concurs.
->>>>>>> 25015e7d550ea39fe1a69c2776a439f3dc032227
