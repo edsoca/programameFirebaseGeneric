@@ -1,0 +1,33 @@
+{
+  "rules": {
+    // Lectura pública només dels nodes que necessiten les pantalles (no de l'arrel).
+    // Escriptura només per a usuaris autenticats que tinguin /admins/<uid> = true.
+    "alumnes": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+      }
+    },
+    "config": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "estatProgramame": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$alumne": {
+        "$problema": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        }
+      }
+    },
+    "admins": {
+      // Cada usuari només pot llegir si ell mateix és admin. Ningú no hi pot escriure
+      // des de la web: els admins s'afegeixen a mà des de la consola de Firebase.
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}

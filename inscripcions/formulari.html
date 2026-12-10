@@ -5,11 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Programame</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet">
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="../admin-auth.js?v=4"></script>
+
+    <style>
+        /* Fins que el jutge no inicia sessió, només es veu el diàleg d'accés */
+        body:not(.autenticat) > :not(.swal2-container) { display: none !important; }
+    </style>
 
     <style>
         body {
@@ -124,6 +131,14 @@
             <button class="btn-small" style="width:100%" id="btnGuardar">AFEGEIX</button>
 
             <div class="config-section">
+                <h3>IMPORTAR LLISTA</h3>
+                <p style="font-size: 0.8rem; color: #888;">Un nick per línia (o separats per comes). També pots carregar un fitxer .txt o .csv.</p>
+                <textarea id="bulkAlumnes" rows="5" placeholder="Anna&#10;Bernat&#10;Clàudia&#10;..." style="width:100%; padding:10px; background:#000; border:2px solid #ff00ff; color:#fff; font-family:'Orbitron'; box-sizing:border-box; resize:vertical; margin-bottom:10px;"></textarea>
+                <input type="file" id="fileAlumnes" accept=".txt,.csv" style="width:100%; margin-bottom:10px; font-size:0.7rem; color:#888;">
+                <button class="btn-small" style="width:100%" id="btnAfegirTots">AFEGEIX TOTS</button>
+            </div>
+
+            <div class="config-section">
                 <h3>BALLOON COLOR ASSIGNMENT</h3>
                 <p style="font-size: 0.8rem; color: #888;">Tria quin fitxer d'imatge (1-12) correspon a cada problema.</p>
                 <div id="config-colors" class="color-grid"></div>
@@ -154,6 +169,11 @@
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
+
+        // Cal iniciar sessió amb un compte de jutge per veure i fer servir el panell
+        iniciarSessioAdmin({ potCancel: false }).then(user => {
+            if (user) document.body.classList.add('autenticat');
+        });
 
         // Generar selectors de colors
         function drawColorConfig(num, mapa = {}) {
@@ -215,26 +235,105 @@
                     dataFinal: new Date(data).toISOString(),
                     durada: parseInt(durada),
                     numProblemes: parseInt($('#selectNumProblemes').val()),
-                    mapaColors: mapaColors
+                    mapaColors: mapaColors,
+                    podiumConfirmat: false // reiniciem el tancament del pòdium per al nou concurs
                 }).then(() => Swal.fire({ title: 'SYSTEM UPDATED', icon: 'success', background: '#000', color: '#00ffff' }));
             }
         });
 
         // 2. GESTIÓ ALUMNES
+        let nomsExistents = new Set(); // noms actuals en minúscules, per evitar duplicats
         db.ref('alumnes').on('value', (snapshot) => {
             const llista = $('#llista-alumnes');
             llista.empty();
+            nomsExistents = new Set();
             const data = snapshot.val();
             if (data) {
                 Object.keys(data).forEach(key => {
-                    llista.append(`<li class="player-item"><span>${data[key]}</span><button class="btn-delete" onclick="eliminarAlumne('${key}')">×</button></li>`);
+                    nomsExistents.add(data[key].toLowerCase());
+                    llista.append(`<li class="player-item"><span>${escHTML(data[key])}</span><button class="btn-delete" onclick="eliminarAlumne('${key}')">×</button></li>`);
                 });
             }
         });
 
         $('#btnGuardar').on('click', () => {
             const nom = $('#nomAlumne').val().trim();
-            if (nom) db.ref('alumnes').push(nom).then(() => $('#nomAlumne').val(''));
+            if (!nom) return;
+            if (nomsExistents.has(nom.toLowerCase())) {
+                Swal.fire({ title: 'JA EXISTEIX', text: `Ja hi ha un jugador anomenat ${nom}.`, icon: 'info', background: '#050505', color: '#fff' });
+                return;
+            }
+            db.ref('alumnes').push(nom).then(() => $('#nomAlumne').val(''));
+        });
+
+        // 2b. IMPORTACIÓ MASSIVA
+        // Carregar un fitxer .txt/.csv dins la caixa de text
+        $('#fileAlumnes').on('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const actual = $('#bulkAlumnes').val().trim();
+                $('#bulkAlumnes').val((actual ? actual + '\n' : '') + ev.target.result);
+            };
+            reader.readAsText(file);
+        });
+
+        // Afegir tots els noms de la caixa de text
+        $('#btnAfegirTots').on('click', () => {
+            // Separem per salts de línia, comes o punt i coma
+            const noms = $('#bulkAlumnes').val()
+                .split(/[\n,;]+/)
+                .map(n => n.trim())
+                .filter(n => n.length > 0);
+
+            if (noms.length === 0) {
+                Swal.fire({ title: 'BUIT', text: 'No hi ha cap nom per afegir.', icon: 'info', background: '#050505', color: '#fff' });
+                return;
+            }
+
+            // Descartem duplicats (respecte els existents i dins la mateixa llista)
+            const vistos = new Set();
+            const aAfegir = [];
+            let nDuplicats = 0;
+            noms.forEach(nom => {
+                const clau = nom.toLowerCase();
+                if (nomsExistents.has(clau) || vistos.has(clau)) {
+                    nDuplicats++;
+                } else {
+                    vistos.add(clau);
+                    aAfegir.push(nom);
+                }
+            });
+
+            if (aAfegir.length === 0) {
+                Swal.fire({ title: 'JA HI SÓN', text: 'Tots els noms de la llista ja existeixen.', icon: 'info', background: '#050505', color: '#fff' });
+                return;
+            }
+
+            Swal.fire({
+                title: `AFEGIR ${aAfegir.length} JUGADORS?`,
+                html: `<div style="max-height:200px; overflow:auto; text-align:left; font-family:Orbitron; font-size:0.9rem">${aAfegir.map(escHTML).join('<br>')}</div>` +
+                      (nDuplicats ? `<hr><small style="color:#888">S'ometran ${nDuplicats} de repetits</small>` : ''),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'SÍ, AFEGEIX',
+                background: '#050505',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const updates = {};
+                    aAfegir.forEach(nom => {
+                        const key = db.ref('alumnes').push().key;
+                        updates[key] = nom;
+                    });
+                    db.ref('alumnes').update(updates).then(() => {
+                        $('#bulkAlumnes').val('');
+                        $('#fileAlumnes').val('');
+                        Swal.fire({ title: `${aAfegir.length} AFEGITS!`, icon: 'success', background: '#000', color: '#00ffff', timer: 1200, showConfirmButton: false });
+                    });
+                }
+            });
         });
 
         function eliminarAlumne(id) {
@@ -258,7 +357,8 @@
                     const updates = {};
                     updates['/alumnes'] = null;
                     updates['/estatProgramame'] = null;
-                    
+                    updates['/config/podiumConfirmat'] = false; // reobrim el registre
+
                     db.ref().update(updates).then(() => {
                         Swal.fire({ title: 'SISTEMA NETEJA!', icon: 'success', background: '#000', color: '#00ffff' });
                     });
@@ -280,9 +380,10 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
+                    db.ref('config/podiumConfirmat').set(false); // reobrim el registre (2a ronda)
                     db.ref('estatProgramame').remove().then(() => {
-                        Swal.fire({ 
-                            title: 'GLOBUS ESBORRATS', 
+                        Swal.fire({
+                            title: 'GLOBUS ESBORRATS',
                             icon: 'success', 
                             background: '#000', 
                             color: '#00ffff',

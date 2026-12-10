@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Lobby - Programame</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet">
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -128,11 +128,20 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
+        // Hora del servidor de Firebase (no la de l'ordinador, que pot anar desajustada)
+        let desfasServidor = 0;
+        db.ref('.info/serverTimeOffset').on('value', (s) => { desfasServidor = s.val() || 0; });
+
         // 2. COMPTE ENRERE AMB DIES
         let targetDate = null;
+        let redireccioProgramada = false;
         db.ref('config/dataFinal').on('value', (snapshot) => {
             const val = snapshot.val();
-            if (val) targetDate = new Date(val).getTime();
+            if (val) {
+                targetDate = new Date(val).getTime();
+                // L'any del títol és el del concurs, no el d'avui
+                document.getElementById('current-year').innerText = new Date(val).getFullYear();
+            }
         });
 
         setInterval(() => {
@@ -141,16 +150,20 @@
                 return;
             }
 
-            const now = new Date().getTime();
+            const now = Date.now() + desfasServidor;
             const diff = targetDate - now;
 
             if (diff <= 0) {
                 document.getElementById("countdown").innerText = "COMENÇA EL REPTE!";
 
-                // REDIRECCIÓ AUTOMÀTICA ALS 5 SEGONS:
-                setTimeout(() => {
-                    window.location.href = "../index.html?admin=true"; // Posa aquí el nom del fitxer on surten les medalles
-                }, 2000); 
+                // REDIRECCIÓ AUTOMÀTICA AL TAULER PÚBLIC (una sola vegada).
+                // Els jutges entren pel seu compte a ../index.html?admin=true
+                if (!redireccioProgramada) {
+                    redireccioProgramada = true;
+                    setTimeout(() => {
+                        window.location.href = "../index.html";
+                    }, 2000);
+                }
 
                 return;
             }
@@ -184,8 +197,9 @@
                                 <circle cx="12" cy="7" r="4"></circle>
                             </svg>
                         </div>
-                        <div class="nom-alumne">${nom}</div>
+                        <div class="nom-alumne"></div>
                     `;
+                    div.querySelector('.nom-alumne').textContent = nom; // sense interpretar HTML
                     container.appendChild(div);
                 });
             }
